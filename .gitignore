@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+practica.json
+practica.json.tmp
+.env

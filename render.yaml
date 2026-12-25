@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: escaner-cripto-v2
+    runtime: python
+    plan: free
+    buildCommand: "echo sin dependencias"
+    startCommand: python app.py

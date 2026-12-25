@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Escáner Cripto v2 — Práctica en R</title>
+<style>
+:root{
+  --bg:#080e1a;--panel:#0f172a;--card:#162035;--card2:#1c2942;--line:#243352;
+  --text:#e2e8f0;--muted:#94a3b8;--dim:#64748b;
+  --green:#22c55e;--green-bg:rgba(34,197,94,.13);
+  --yellow:#f59e0b;--yellow-bg:rgba(245,158,11,.13);
+  --red:#ef4444;--red-bg:rgba(239,68,68,.13);
+  --blue:#38bdf8;--blue-bg:rgba(56,189,248,.13);
+  --purple:#a78bfa;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden;font-size:14px}
+.num{font-variant-numeric:tabular-nums}
+header{position:sticky;top:0;z-index:20;background:rgba(15,23,42,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}
+.brand h1{margin:0;font-size:1.05rem;font-weight:700;letter-spacing:.2px}
+.brand small{display:block;font-size:.7rem;color:var(--muted)}
+.kpis{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:.75rem;line-height:1.25}
+.kpi b{display:block;font-size:.86rem}
+.actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+button,.btn{background:var(--blue);color:#06121f;border:0;border-radius:8px;padding:7px 12px;font-weight:700;font-size:.8rem;cursor:pointer;transition:.15s}
+button:hover{filter:brightness(1.08)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.sec{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+button.danger{background:var(--red-bg);color:#fca5a5;border:1px solid rgba(239,68,68,.35)}
+button.good{background:var(--green);color:#052e16}
+button.warn{background:var(--yellow);color:#271500}
+button.tog-on{background:var(--red);color:#fff}
+nav.tabs{display:flex;gap:6px;padding:10px 16px 0;max-width:1440px;margin:0 auto;overflow-x:auto}
+.tab{background:var(--panel);color:var(--muted);border:1px solid var(--line);border-radius:10px 10px 0 0;padding:9px 14px;font-weight:600;white-space:nowrap;border-bottom:0}
+.tab.active{background:var(--card);color:var(--text);border-color:var(--blue)}
+main{max-width:1440px;margin:0 auto;padding:12px 16px 40px}
+.pane{display:none}.pane.active{display:block}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(175px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h2,.card h3{margin:0 0 10px;font-size:.95rem;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sub{color:var(--muted);font-size:.76rem}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:.72rem;font-weight:700;white-space:nowrap}
+.b-verde{background:var(--green-bg);color:#4ade80;border:1px solid rgba(34,197,94,.35)}
+.b-amarilla_fuerte{background:var(--yellow-bg);color:#fbbf24;border:1px solid rgba(245,158,11,.35)}
+.b-amarilla_debil{background:rgba(251,191,36,.09);color:#fde68a;border:1px dashed rgba(245,158,11,.45)}
+.b-rojo{background:var(--red-bg);color:#f87171;border:1px solid rgba(239,68,68,.35)}
+.b-info{background:var(--blue-bg);color:#7dd3fc;border:1px solid rgba(56,189,248,.3)}
+.b-nodata{background:rgba(148,163,184,.12);color:#cbd5e1;border:1px dashed rgba(148,163,184,.35)}
+.pos{color:#4ade80}.neg{color:#f87171}.neu{color:var(--muted)}
+.alert-item{border-left:3px solid var(--blue);background:var(--card);border-radius:8px;padding:9px 12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.alert-item.verde{border-left-color:var(--green)}
+.alert-item.amarilla_fuerte,.alert-item.amarilla_debil{border-left-color:var(--yellow)}
+.sig-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.sig{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;transition:.15s}
+.sig:hover{border-color:var(--blue);transform:translateY(-1px)}
+.sig-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px}
+.sig-name{font-weight:700;font-size:1rem}
+.sig-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:.75rem;margin-top:8px}
+.sig-metrics div{background:var(--panel);border-radius:6px;padding:5px 7px}
+.sig-metrics span{display:block;color:var(--muted);font-size:.68rem}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+input,select,textarea{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:.82rem}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:.8rem}
+th,td{padding:8px 10px;border-bottom:1px solid rgba(36,51,82,.65);text-align:left;white-space:nowrap}
+th{background:var(--card);color:var(--muted);font-weight:600;position:sticky;top:0}
+tr:hover td{background:rgba(56,189,248,.05)}
+.chk-list{display:flex;flex-direction:column;gap:6px}
+.chk{display:flex;gap:8px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:.79rem}
+.chk .ic{font-size:.95rem;line-height:1.2}
+.chk small{display:block;color:var(--muted);font-size:.72rem;margin-top:2px}
+.chart-box{background:#0b1222;border:1px solid var(--line);border-radius:10px;padding:8px;overflow:hidden}
+svg.chart{width:100%;height:auto;display:block}
+.meter{height:8px;background:var(--card2);border-radius:999px;overflow:hidden;margin-top:5px}
+.meter i{display:block;height:100%;border-radius:999px;background:var(--blue)}
+.toast{position:fixed;bottom:18px;right:18px;z-index:50;background:var(--card2);border:1px solid var(--blue);color:var(--text);padding:10px 14px;border-radius:10px;box-shadow:0 12px 28px rgba(0,0,0,.45);display:none;max-width:360px;font-size:.82rem}
+.toast.err{border-color:var(--red);color:#fecaca}
+.banner-lock{background:var(--red-bg);border:1px solid rgba(239,68,68,.45);color:#fecaca;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:.83rem}
+.dir-tabs{display:flex;gap:6px;margin-bottom:10px}
+.pill-toggle{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:.74rem;color:var(--muted);cursor:pointer}
+.pill-toggle input{margin:0}
+@media(max-width:640px){
+  header{padding:8px 12px}
+  main{padding:10px 12px 36px}
+  .kpis{width:100%}
+  .kpi{flex:1;min-width:95px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div>
+      <h1>⚡ Escáner Cripto v2</h1>
+      <small id="upd">Iniciando lectura OKX v5…</small>
+    </div>
+  </div>
+  <div class="kpis num">
+    <div class="kpi">Saldo práctica<b id="kBal">$1,000.00</b></div>
+    <div class="kpi">Equity est.<b id="kEq">$1,000.00</b></div>
+    <div class="kpi">Riesgo disp. hoy<b id="kAvail">$20.00</b></div>
+    <div class="kpi">PnL día / sem<b id="kPnl">$0.00 / $0.00</b></div>
+    <div class="kpi">BTC 4H<b id="kBtc">—</b></div>
+  </div>
+  <div class="actions">
+    <button id="btnCal" class="sec" onclick="toggleCal()">📅 Ventana roja: OFF</button>
+    <button onclick="refreshAll(true)">↻ Actualizar</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="signals">¡PILA! Señales</button>
+  <button class="tab" data-tab="ranking">Ranking Vivo</button>
+  <button class="tab" data-tab="analyzer">Analizador + Riesgo</button>
+  <button class="tab" data-tab="journal">Bitácora en R</button>
+</nav>
+
+<main>
+  <div id="globalAlerts"></div>
+
+  <!-- TAB 1: SIGNALS -->
+  <section id="pane-signals" class="pane active">
+    <div class="grid g4" style="margin-bottom:12px" id="sigSummary"></div>
+    <div class="card" style="margin-bottom:12px">
+      <h2>
+        <span>Alertas ¡PILA!</span>
+        <span class="sub">Solo cuando hay acción real o aviso relevante (nada material = silencio)</span>
+      </h2>
+      <div id="alertsBox"><p class="sub">Escaneando los pares más líquidos en OKX v5…</p></div>
+    </div>
+    <div class="card">
+      <h2>
+        <span>Pares escaneados en profundidad</span>
+        <label class="pill-toggle" title="Si se activa, la falta de API on-chain de ballenas degrada Verde a Amarilla fuerte">
+          <input type="checkbox" id="chkStrictWhale" checked onchange="toggleWhaleGate()">
+          Exigir flujo on-chain para 🟢 Verde
+        </label>
+      </h2>
+      <div class="sig-grid" id="sigGrid"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: RANKING -->
+  <section id="pane-ranking" class="pane">
+    <div class="card">
+      <h2><span>Ranking vivo sin techo (OKX USDT-SWAP)</span><span class="sub" id="rankCount"></span></h2>
+      <div class="toolbar">
+        <input id="rankQ" placeholder="Buscar moneda o grupo (ej. SOL, meme)…" oninput="renderRanking()" style="min-width:220px">
+        <select id="rankTier" onchange="renderRanking()">
+          <option value="">Todas las calidades</option>
+          <option value="NORMAL">Solo NORMAL (≤0.15%, ≥$1M)</option>
+          <option value="PRECAUCION">PRECAUCIÓN (0.15–0.30%)</option>
+          <option value="OBSERVACION">OBSERVACIÓN</option>
+          <option value="BLOQUEADO">BLOQUEADO</option>
+        </select>
+        <button class="sec" onclick="loadRanking(true)">Recargar tickers</button>
+      </div>
+      <div class="tbl-wrap" style="max-height:68vh">
+        <table>
+          <thead><tr>
+            <th>#</th><th>Par</th><th>Grupo</th><th>Precio</th><th>24h %</th><th>Rango %</th><th>Vol 24h</th><th>Spread %</th><th>Liquidez</th><th>Score</th><th></th>
+          </tr></thead>
+          <tbody id="rankBody" class="num"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: ANALYZER -->
+  <section id="pane-analyzer" class="pane">
+    <div class="card" style="margin-bottom:12px">
+      <div class="toolbar" style="margin:0">
+        <input id="anInput" value="BTC-USDT-SWAP" placeholder="Ej: SOL-USDT-SWAP o ETH" style="min-width:210px">
+        <button onclick="openAnalyzer(document.getElementById('anInput').value, true)">Analizar en vivo</button>
+        <button class="sec" onclick="setTf('4H')" id="tf4h">4H (MA 20/40)</button>
+        <button class="sec" onclick="setTf('1H')" id="tf1h">1H (VWAP/VP)</button>
+        <span class="sub" id="anMeta"></span>
+      </div>
+    </div>
+    <div id="anContent"><p class="sub">Selecciona un par desde Señales o Ranking para inspeccionarlo.</p></div>
+  </section>
+
+  <!-- TAB 4: JOURNAL -->
+  <section id="pane-journal" class="pane">
+    <div class="grid g4" style="margin-bottom:12px" id="jStats"></div>
+    <div class="card" style="margin-bottom:12px">
+      <h2>
+        <span>Posiciones abiertas (máx. 5 · máx. 3 amarillas · máx. 2/grupo)</span>
+        <span class="sub" id="jLimits"></span>
+      </h2>
+      <div id="openBox"><p class="sub">Sin posiciones abiertas.</p></div>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <h2>
+          <span>Historial cerrado en R</span>
+          <div style="display:flex;gap:6px">
+            <button class="sec" onclick="exportCsv()">⬇ CSV</button>
+            <button class="danger" onclick="resetAcc()">Reiniciar $1,000</button>
+          </div>
+        </h2>
+        <div class="tbl-wrap" style="max-height:420px">
+          <table>
+            <thead><tr><th>Fecha</th><th>Par</th><th>Dir</th><th>Color</th><th>Net $</th><th>R</th><th>Motivo</th></tr></thead>
+            <tbody id="closedBody" class="num"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2><span>Configuración de costos y registro</span></h2>
+        <div class="toolbar">
+          <label class="sub">Fee taker %/lado <input id="cfgFee" type="number" step="0.01" min="0" max="1" style="width:74px"></label>
+          <label class="sub">Slippage %/lado <input id="cfgSlip" type="number" step="0.01" min="0" max="1" style="width:74px"></label>
+          <button class="sec" onclick="saveCostCfg()">Guardar costos</button>
+        </div>
+        <h3 style="margin-top:12px">Bitácora de eventos</h3>
+        <div id="eventsBox" class="sub" style="max-height:280px;overflow:auto;line-height:1.55"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmtP = p => {
+  const n = Number(p);
+  if (!isFinite(n) || n === 0) return '—';
+  if (n >= 1000) return n.toLocaleString('en-US', {maximumFractionDigits:2});
+  if (n >= 1) return n.toLocaleString('en-US', {maximumFractionDigits:4});
+  return n.toPrecision(5);
+};
+const fmtUsd = n => {
+  const x = Number(n) || 0;
+  return (x < 0 ? '-$' : '$') + Math.abs(x).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+};
+const fmtCompact = n => {
+  const x = Number(n) || 0;
+  if (Math.abs(x) >= 1e9) return '$' + (x/1e9).toFixed(2) + 'B';
+  if (Math.abs(x) >= 1e6) return '$' + (x/1e6).toFixed(1) + 'M';
+  if (Math.abs(x) >= 1e3) return '$' + (x/1e3).toFixed(0) + 'K';
+  return '$' + x.toFixed(0);
+};
+const colorLbl = c => ({verde:'🟢 Verde', amarilla_fuerte:'🟡 Am. fuerte', amarilla_debil:'🟡 Am. débil', rojo:'🔴 ESPERA'}[c] || c);
+
+let STATE = { scan: null, ranking: [], portfolio: null, analysis: null, dir: 'LONG', tf: '4H' };
+
+function toast(msg, err=false){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast' + (err ? ' err' : '');
+  el.style.display = 'block';
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => el.style.display='none', 4200);
+}
+
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + name));
+}
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+async function api(url, opts){
+  const r = await fetch(url, opts);
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+  return d;
+}
+
+async function loadPortfolio(){
+  const p = await api('/api/portfolio');
+  STATE.portfolio = p;
+  renderHeader(p);
+  renderJournal(p);
+  return p;
+}
+
+async function loadScan(force=false){
+  document.getElementById('upd').textContent = 'Escaneando OKX v5…';
+  const d = await api('/api/scan' + (force ? '?force=1' : ''));
+  STATE.scan = d;
+  renderScan(d);
+  if (d.btc && d.btc.price) {
+    const el = document.getElementById('kBtc');
+    el.textContent = `$${fmtP(d.btc.price)} · ${d.btc.trend_4h}`;
+    el.className = d.btc.trend_4h === 'ALCISTA' ? 'pos' : (d.btc.trend_4h === 'BAJISTA' ? 'neg' : 'neu');
+  }
+  document.getElementById('upd').textContent = `Actualizado ${d.generated} · ${d.total_markets} pares (${d.liquid_markets} líquidos)`;
+}
+
+async function loadRanking(force=false){
+  const d = await api('/api/ranking?limit=600' + (force ? '&force=1' : ''));
+  STATE.ranking = d.items || [];
+  renderRanking();
+}
+
+function renderHeader(p){
+  document.getElementById('kBal').textContent = fmtUsd(p.balance);
+  const eqEl = document.getElementById('kEq');
+  eqEl.textContent = fmtUsd(p.equity_est);
+  eqEl.className = p.unrealized_net > 0 ? 'pos' : (p.unrealized_net < 0 ? 'neg' : '');
+  const avEl = document.getElementById('kAvail');
+  avEl.textContent = fmtUsd(p.daily_avail_risk);
+  avEl.className = p.daily_avail_risk <= 2.5 ? 'neg' : '';
+  document.getElementById('kPnl').innerHTML = `<span class="${p.daily_pnl>=0?'pos':'neg'}">${fmtUsd(p.daily_pnl)}</span> / <span class="${p.weekly_pnl>=0?'pos':'neg'}">${fmtUsd(p.weekly_pnl)}</span>`;
+
+  const cal = p.settings.calendar_lock;
+  const bc = document.getElementById('btnCal');
+  bc.textContent = '📅 Ventana roja: ' + (cal ? 'ON' : 'OFF');
+  bc.className = cal ? 'tog-on' : 'sec';
+  document.getElementById('chkStrictWhale').checked = !!p.settings.strict_whale_gate;
+  document.getElementById('cfgFee').value = p.settings.fee_taker_pct;
+  document.getElementById('cfgSlip').value = p.settings.slippage_pct;
+
+  let b = '';
+  if (p.circuit_weekly_tripped) b += `<div class="banner-lock">🛑 <b>Cortacircuitos semanal activo:</b> pérdida de la semana ≥ $50. Pausa y revisión antes de abrir nuevas entradas.</div>`;
+  else if (p.circuit_daily_tripped) b += `<div class="banner-lock">🛑 <b>Cortacircuitos diario activo:</b> pérdida hoy ≥ $20. Sin nuevas entradas hasta mañana (UTC).</div>`;
+  if (cal) b += `<div class="banner-lock">📅 <b>Ventana roja de calendario activa:</b> entradas nuevas bloqueadas (15m antes / 30m después de noticia macro roja).</div>`;
+  document.getElementById('globalAlerts').innerHTML = b;
+}
+
+function renderScan(d){
+  const s = d.summary;
+  document.getElementById('sigSummary').innerHTML = `
+    <div class="card"><span class="sub">🟢 Verdes (10X / $10)</span><div style="font-size:1.7rem;font-weight:800" class="pos num">${s.verde}</div></div>
+    <div class="card"><span class="sub">🟡 Amarillas fuertes (5X / $5)</span><div style="font-size:1.7rem;font-weight:800;color:#fbbf24" class="num">${s.amarilla_fuerte}</div></div>
+    <div class="card"><span class="sub">🟡 Amarillas débiles (5X / $2.50)</span><div style="font-size:1.7rem;font-weight:800;color:#fde68a" class="num">${s.amarilla_debil}</div></div>
+    <div class="card"><span class="sub">🔴 En ESPERA / NO OPERAR</span><div style="font-size:1.7rem;font-weight:800" class="neg num">${s.rojo}</div></div>
+  `;
+  const ab = document.getElementById('alertsBox');
+  if (!d.alerts || !d.alerts.length) {
+    ab.innerHTML = `<p class="sub">Sin alertas accionables en este ciclo. <b>ESPERA / NO OPERAR también es trabajo.</b> (Revisa el filtro on-chain o inspecciona pares en el Ranking.)</p>`;
+  } else {
+    ab.innerHTML = d.alerts.map(a => `
+      <div class="alert-item ${esc(a.level)}">
+        <div><b>${esc(a.title)}</b><div class="sub num">${esc(a.detail)}</div></div>
+        <button class="sec" onclick="openAnalyzer('${esc(a.instId)}')">Ver plan →</button>
+      </div>
+    `).join('');
+  }
+  const sg = document.getElementById('sigGrid');
+  sg.innerHTML = (d.signals || []).map(x => {
+    const b = x.best, sz = b.sizing || {};
+    return `
+      <div class="sig" onclick="openAnalyzer('${esc(x.instId)}')">
+        <div class="sig-top">
+          <div>
+            <div class="sig-name">${esc(x.base)} <span class="sub">#${x.rank}</span></div>
+            <div class="sub num">$${fmtP(x.price)} · <span class="${x.chg_24h_pct>=0?'pos':'neg'}">${x.chg_24h_pct>=0?'+':''}${x.chg_24h_pct.toFixed(2)}%</span> · 4H ${esc(x.trend_4h)}</div>
+          </div>
+          <span class="badge b-${esc(b.color)}">${esc(b.label)} ${b.direction === 'LONG' ? '▲' : '▼'}</span>
+        </div>
+        <div class="sig-metrics num">
+          <div><span>Vol 24h</span>${fmtCompact(x.vol_usd_24h)}</div>
+          <div><span>Spread</span>${x.spread_pct.toFixed(3)}%</div>
+          <div><span>R:B neto TP1</span>${(sz.rr_tp1_net||0).toFixed(2)}:1</div>
+          <div><span>CVD Δ 1H</span>${x.cvd.ok ? (x.cvd.last_delta_1h>=0?'+':'') + (x.cvd.last_delta_1h/1e3).toFixed(0)+'K' : 'N/D'}</div>
+          <div><span>Funding</span>${x.funding_rate_pct>=0?'+':''}${x.funding_rate_pct.toFixed(4)}%</div>
+          <div><span>Vol 1H</span>${x.vol_ratio_1h.toFixed(2)}x</div>
+        </div>
+        <div class="sub" style="margin-top:7px">Ballenas on-chain: <b>SIN DATO VERIFICADO</b> · Faltan ${b.mandatory_fails} oblig. / ${b.conf_missing} conf.</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderRanking(){
+  const q = (document.getElementById('rankQ').value || '').trim().toUpperCase();
+  const t = document.getElementById('rankTier').value;
+  let rows = STATE.ranking;
+  if (q) rows = rows.filter(r => r.instId.includes(q) || r.base.includes(q) || r.group.toUpperCase().includes(q));
+  if (t) rows = rows.filter(r => r.liquidity === t);
+  document.getElementById('rankCount').textContent = `${rows.length} pares mostrados`;
+  document.getElementById('rankBody').innerHTML = rows.slice(0, 250).map(r => {
+    const tc = r.liquidity === 'NORMAL' ? 'b-verde' : (r.liquidity === 'PRECAUCION' ? 'b-amarilla_fuerte' : (r.liquidity === 'OBSERVACION' ? 'b-nodata' : 'b-rojo'));
+    return `<tr>
+      <td>${r.rank}</td>
+      <td><b>${esc(r.base)}</b> <span class="sub">USDT</span></td>
+      <td class="sub">${esc(r.group)}</td>
+      <td>$${fmtP(r.last)}</td>
+      <td class="${r.chg_24h_pct>=0?'pos':'neg'}">${r.chg_24h_pct>=0?'+':''}${r.chg_24h_pct.toFixed(2)}%</td>
+      <td>${r.range_24h_pct.toFixed(2)}%</td>
+      <td>${fmtCompact(r.vol_usd_24h)}</td>
+      <td>${r.spread_pct.toFixed(3)}%</td>
+      <td><span class="badge ${tc}">${esc(r.liquidity)}</span></td>
+      <td>${r.score.toFixed(1)}</td>
+      <td><button class="sec" onclick="openAnalyzer('${esc(r.instId)}')">Analizar</button></td>
+    </tr>`;
+  }).join('');
+}
+
+async function openAnalyzer(instId, force=false){
+  switchTab('analyzer');
+  const box = document.getElementById('anContent');
+  box.innerHTML = `<div class="card"><p class="sub">Consultando velas 15m/1H/4H/1D, funding, OI y taker-volume de <b>${esc(instId)}</b>…</p></div>`;
+  document.getElementById('anInput').value = instId;
+  try {
+    const a = await api(`/api/analyze?instId=${encodeURIComponent(instId)}&force=${force?1:0}`);
+    STATE.analysis = a;
+    STATE.dir = a.best.direction;
+    renderAnalyzer();
+  } catch(e){
+    box.innerHTML = `<div class="card"><p class="neg">Error: ${esc(e.message)}</p></div>`;
+  }
+}
+
+function setDir(d){ STATE.dir = d; renderAnalyzer(); }
+function setTf(tf){ STATE.tf = tf; renderAnalyzer(); }
+
+function drawCandles(a, ev){
+  const cs = a.charts[STATE.tf] || [];
+  if (!cs.length) return '';
+  const W = 760, H = 260, padL = 8, padR = 72, padT = 16, padB = 22;
+  const prices = cs.flatMap(c => [c.h, c.l]);
+  if (ev) [ev.entry, ev.stop, ev.tp1].forEach(p => { if (p > 0) prices.push(p); });
+  let lo = Math.min(...prices), hi = Math.max(...prices);
+  const pad = (hi - lo) * 0.06 || hi * 0.01;
+  lo -= pad; hi += pad;
+  const y = p => padT + (hi - p) / (hi - lo) * (H - padT - padB);
+  const step = (W - padL - padR) / cs.length;
+  const bw = Math.max(3, step * 0.62);
+
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}">`;
+  // grid
+  for (let i=0;i<=4;i++){
+    const gv = lo + (hi - lo) * i / 4, gy = y(gv);
+    s += `<line x1="${padL}" y1="${gy}" x2="${W-padR}" y2="${gy}" stroke="#1e293b" stroke-dasharray="3,3"/>`;
+    s += `<text x="${W-padR+5}" y="${gy+4}" fill="#64748b" font-size="10">${fmtP(gv)}</text>`;
+  }
+  // overlays
+  const hline = (val, col, lbl, dash='4,3') => {
+    if (!val || val < lo || val > hi) return '';
+    const ly = y(val);
+    return `<line x1="${padL}" y1="${ly}" x2="${W-padR}" y2="${ly}" stroke="${col}" stroke-width="1.2" stroke-dasharray="${dash}"/>` +
+           `<text x="${padL+4}" y="${Math.max(12,ly-3)}" fill="${col}" font-size="10" font-weight="600">${lbl} ${fmtP(val)}</text>`;
+  };
+  if (STATE.tf === '1H') {
+    s += hline(a.vwap, '#38bdf8', 'VWAP');
+    s += hline(a.vp.poc, '#a78bfa', 'POC', '2,2');
+  }
+  if (ev) {
+    s += hline(ev.stop, '#ef4444', 'STOP', '5,3');
+    s += hline(ev.entry, '#f8fafc', 'ENT', '2,2');
+    s += hline(ev.tp1, '#22c55e', 'TP1', '5,3');
+  }
+  // candles
+  cs.forEach((c, i) => {
+    const cx = padL + i * step + step / 2;
+    const up = c.c >= c.o;
+    const col = up ? '#22c55e' : '#ef4444';
+    const top = y(Math.max(c.o, c.c)), bot = y(Math.min(c.o, c.c));
+    s += `<line x1="${cx}" y1="${y(c.h)}" x2="${cx}" y2="${y(c.l)}" stroke="${col}" stroke-width="1.1"/>`;
+    s += `<rect x="${cx-bw/2}" y="${top}" width="${bw}" height="${Math.max(1.5, bot-top)}" fill="${col}"/>`;
+  });
+  // MA 20 / 40 on 4H
+  if (STATE.tf === '4H') {
+    const maPath = (key, col) => {
+      let pts = [];
+      cs.forEach((c,i) => { if (c[key]!=null) pts.push(`${padL + i*step + step/2},${y(c[key])}`); });
+      return pts.length > 1 ? `<polyline fill="none" stroke="${col}" stroke-width="1.5" points="${pts.join(' ')}"/>` : '';
+    };
+    s += maPath('ma20', '#38bdf8') + maPath('ma40', '#f59e0b');
+  }
+  s += `<text x="${padL+4}" y="${H-5}" fill="#64748b" font-size="10">${STATE.tf === '4H' ? 'MA20 (azul) · MA40 (ámbar)' : 'VWAP (azul) · POC (violeta)'} · Fuente: OKX v5</text></svg>`;
+  return s;
+}
+
+function drawCvd(cvd){
+  if (!cvd || !cvd.ok || !cvd.series || !cvd.series.length) return `<p class="sub">SIN DATO VERIFICADO de delta agresor.</p>`;
+  const ser = cvd.series, W = 380, H = 90;
+  const maxAbs = Math.max(...ser.map(x => Math.abs(x.delta)), 1);
+  const bw = (W - 8) / ser.length;
+  const mid = H / 2;
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}"><line x1="0" y1="${mid}" x2="${W}" y2="${mid}" stroke="#334155"/>`;
+  ser.forEach((x,i) => {
+    const h = Math.abs(x.delta) / maxAbs * (mid - 8);
+    const col = x.delta >= 0 ? '#22c55e' : '#ef4444';
+    const y = x.delta >= 0 ? mid - h : mid;
+    s += `<rect x="${4 + i*bw + 1}" y="${y}" width="${Math.max(2, bw-2)}" height="${Math.max(1,h)}" fill="${col}" opacity="0.85"/>`;
+  });
+  return s + `</svg>`;
+}
+
+function renderAnalyzer(){
+  const a = STATE.analysis;
+  if (!a) return;
+  const ev = STATE.dir === 'LONG' ? a.long : a.short;
+  const sz = ev.sizing || {};
+  document.getElementById('anMeta').textContent = `#${a.rank} · ${a.source} · ${a.updated}`;
+  document.getElementById('tf4h').className = STATE.tf === '4H' ? '' : 'sec';
+  document.getElementById('tf1h').className = STATE.tf === '1H' ? '' : 'sec';
+
+  const chkHtml = arr => arr.map(c => {
+    const ic = c.status === 'ok' ? '✅' : (c.status === 'fail' ? '❌' : (c.status === 'warn' ? '⚠️' : '❔'));
+    return `<div class="chk"><span class="ic">${ic}</span><div><b>${esc(c.name)}</b><small>${esc(c.detail)}</small></div></div>`;
+  }).join('');
+
+  const canOpen = ev.color !== 'rojo' && sz.ok;
+  document.getElementById('anContent').innerHTML = `
+    <div class="grid g2" style="margin-bottom:12px">
+      <div class="card">
+        <h2>
+          <span>${esc(a.base)} / USDT · <span class="num">$${fmtP(a.price)}</span> <span class="${a.chg_24h_pct>=0?'pos':'neg'} num" style="font-size:.82rem">${a.chg_24h_pct>=0?'+':''}${a.chg_24h_pct.toFixed(2)}%</span></span>
+          <span class="badge b-${esc(ev.color)}">${esc(ev.label)} ${ev.direction==='LONG'?'▲':'▼'}</span>
+        </h2>
+        <div class="dir-tabs">
+          <button class="${STATE.dir==='LONG'?'good':'sec'}" onclick="setDir('LONG')">LONG ▲ (${esc(a.long.label)})</button>
+          <button class="${STATE.dir==='SHORT'?'danger':'sec'}" onclick="setDir('SHORT')">SHORT ▼ (${esc(a.short.label)})</button>
+        </div>
+        <div class="chart-box">${drawCandles(a, ev)}</div>
+        <div class="grid g3 num" style="margin-top:10px;font-size:.76rem">
+          <div class="kpi">Tendencia 4H<b>${esc(a.trend_4h)}</b><span class="sub">MA20 ${a.ma20_slope}</span></div>
+          <div class="kpi">VWAP día<b>$${fmtP(a.vwap)}</b><span class="sub">ATR 1H ${fmtP(a.atr_1h)}</span></div>
+          <div class="kpi">POC / VAL / VAH<b>$${fmtP(a.vp.poc)}</b><span class="sub">${fmtP(a.vp.val)}–${fmtP(a.vp.vah)}</span></div>
+          <div class="kpi">Ayer Máx / Mín<b>${fmtP(a.levels.yday_high)}</b><span class="sub">Mín ${fmtP(a.levels.yday_low)}</span></div>
+          <div class="kpi">Semana Máx / Mín<b>${fmtP(a.levels.week_high)}</b><span class="sub">Mín ${fmtP(a.levels.week_low)}</span></div>
+          <div class="kpi">RS vs BTC (24h)<b class="${a.rs_vs_btc>=0?'pos':'neg'}">${a.rs_vs_btc>=0?'+':''}${a.rs_vs_btc.toFixed(2)}%</b><span class="sub">Grupo: ${esc(a.group)}</span></div>
+        </div>
+        ${a.hanging_man_1d.detected ? `<div class="banner-lock" style="margin:10px 0 0;background:var(--yellow-bg);border-color:rgba(245,158,11,.4);color:#fde68a">⚠️ <b>Vela colgante diaria (§16):</b> cola superior ${a.hanging_man_1d.upper_wick_pct}% en zona alta (${a.hanging_man_1d.date}). Confirmar solo al cierre diario.</div>` : ''}
+      </div>
+
+      <div class="card">
+        <h2><span>Tamaño neto y plan de salida</span><span class="sub">${sz.preview_only ? 'Vista previa (bloqueada en ROJO)' : `Apalanc. ${sz.lever}X · Aislado`}</span></h2>
+        <div class="grid g3 num" style="margin-bottom:10px">
+          <div class="kpi">Entrada<b>$${fmtP(ev.entry)}</b></div>
+          <div class="kpi">Stop loss<b class="neg">$${fmtP(ev.stop)}</b><span class="sub">-${sz.stop_dist_pct}%</span></div>
+          <div class="kpi">Liq. aprox.<b class="neu">$${fmtP(sz.liq_price)}</b><span class="sub">${sz.liq_dist_pct}% (${sz.liq_ratio}x)</span></div>
+          <div class="kpi">Margen usado<b>${fmtUsd(sz.margin)}</b><span class="sub">${sz.capped_by_margin?'Tope $200':'OK'}</span></div>
+          <div class="kpi">Exposición<b>${fmtUsd(sz.exposure)}</b><span class="sub">${sz.units} ${esc(a.base)}</span></div>
+          <div class="kpi">Riesgo al stop<b class="neg">${fmtUsd(sz.risk_actual)}</b><span class="sub">Costos RT ${fmtUsd(sz.cost_rt_usd)}</span></div>
+          <div class="kpi">TP1 (1/3)<b class="pos">$${fmtP(ev.tp1)}</b><span class="sub">100% neto ${fmtUsd(sz.tp1_net_usd)}</span></div>
+          <div class="kpi">TP2 (1/3)<b class="pos">$${fmtP(ev.tp2)}</b><span class="sub">100% neto ${fmtUsd(sz.tp2_net_usd)}</span></div>
+          <div class="kpi">TP3 (1/3)<b class="pos">$${fmtP(ev.tp3)}</b><span class="sub">100% neto ${fmtUsd(sz.tp3_net_usd)}</span></div>
+        </div>
+        <div class="kpi num" style="margin-bottom:10px">
+          R:B neto TP1: <b style="display:inline" class="${(sz.rr_tp1_net||0)>=2?'pos':'neg'}">${(sz.rr_tp1_net||0).toFixed(2)}:1</b>
+          · R:B ponderado (1/3+1/3+1/3): <b style="display:inline">${(sz.rr_blended_net||0).toFixed(2)}:1 (${fmtUsd(sz.blended_net_usd)})</b>
+          · BE neto: <b style="display:inline">$${fmtP(sz.be_price)}</b>
+        </div>
+        <p class="sub" style="margin:6px 0 10px">${esc(ev.plan_note)}</p>
+        <div class="toolbar">
+          <input id="tradeNote" placeholder="Nota opcional para la bitácora…" style="flex:1;min-width:180px">
+          <button ${canOpen?'':'disabled'} onclick="openPractice('${esc(a.instId)}','${ev.direction}')">
+            ${canOpen ? `Abrir práctica ${ev.direction} (${ev.label})` : 'Bloqueado (ESPERA)'}
+          </button>
+        </div>
+        <div style="margin-top:12px">
+          <h3 style="margin-bottom:6px"><span>Delta / CVD agresor real (${esc(a.cvd.window || '—')})</span><span class="sub">${a.cvd.ok ? `B/S 6H: ${a.cvd.buy_sell_ratio_6h} · div: ${a.cvd.divergence}` : 'SIN DATO VERIFICADO'}</span></h3>
+          ${drawCvd(a.cvd)}
+          <div class="sub num" style="margin-top:6px">Funding: <b>${a.funding_rate_pct>=0?'+':''}${a.funding_rate_pct.toFixed(4)}%</b> · OI: <b>${fmtCompact(a.oi_usd)}</b> · L/S: <b>${a.ls_ratio ?? 'N/D'}</b></div>
+          <div class="sub" style="margin-top:4px">Dinero grande on-chain (▲/▼): <b>${esc(a.whale_flow.status)}</b> — ${esc(a.whale_flow.note)}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid g2">
+      <div class="card"><h3>Puertas obligatorias (si falla 1 → 🔴 ESPERA)</h3><div class="chk-list">${chkHtml(ev.mandatory)}</div></div>
+      <div class="card"><h3>Confirmaciones (definen 🟢 / 🟡 fuerte / 🟡 débil)</h3><div class="chk-list">${chkHtml(ev.confirmations)}</div></div>
+    </div>
+  `;
+}
+
+function renderJournal(p){
+  const st = p.stats;
+  const statCard = (title, s) => `
+    <div class="card num">
+      <span class="sub">${title}</span>
+      <div style="font-size:1.35rem;font-weight:800" class="${s.expectancy_r>0?'pos':(s.expectancy_r<0?'neg':'')}">${s.expectancy_r>=0?'+':''}${s.expectancy_r.toFixed(3)} R</div>
+      <div class="sub">${s.count} op · WR ${s.win_rate}% · Total ${s.total_r>=0?'+':''}${s.total_r}R (${fmtUsd(s.total_pnl)})</div>
+      ${s.review_alert ? `<div class="badge b-rojo" style="margin-top:6px">⚠️ ≥20 ops y E(R) ≤ 0: revisar regla</div>` : (s.count < 20 ? `<div class="sub" style="margin-top:4px">Faltan ${20-s.count} para evaluación de regla</div>` : '')}
+    </div>
+  `;
+  document.getElementById('jStats').innerHTML =
+    statCard('Expectativa Total (en R)', st.total) +
+    statCard('🟢 Verdes (10X / $10)', st.verde) +
+    statCard('🟡 Amarillas fuertes (5X / $5)', st.amarilla_fuerte) +
+    statCard('🟡 Amarillas débiles (5X / $2.50)', st.amarilla_debil);
+
+  document.getElementById('jLimits').textContent =
+    `Abiertas ${p.open_count}/5 · Amarillas ${p.amarillas_total}/3 (${p.amarillas_fuerte}F/${p.amarillas_debil}D) · Riesgo abierto ${fmtUsd(p.open_risk_effective)}`;
+
+  const ob = document.getElementById('openBox');
+  if (!p.open.length) {
+    ob.innerHTML = `<p class="sub">No hay posiciones abiertas en práctica.</p>`;
+  } else {
+    ob.innerHTML = `<div class="tbl-wrap"><table><thead><tr>
+      <th>Par</th><th>Dir</th><th>Color</th><th>Entrada / Actual</th><th>Stop / TP1 / TP2 / TP3</th><th>PnL no real.</th><th>Edad</th><th>Acciones</th>
+    </tr></thead><tbody class="num">` + p.open.map(x => `
+      <tr>
+        <td><b>${esc(x.base)}</b> <span class="sub">${x.lever}X</span></td>
+        <td class="${x.direction==='LONG'?'pos':'neg'}">${x.direction}</td>
+        <td><span class="badge b-${esc(x.color)}">${colorLbl(x.color)}</span></td>
+        <td>$${fmtP(x.entry)} → <b>$${fmtP(x.current_price)}</b></td>
+        <td class="sub">S ${fmtP(x.stop)} · T1 ${fmtP(x.tp1)} · T2 ${fmtP(x.tp2)} · T3 ${fmtP(x.tp3)}</td>
+        <td class="${x.unrealized_net>=0?'pos':'neg'}"><b>${fmtUsd(x.unrealized_net)}</b><div class="sub">real. ${fmtUsd(x.realized_net)}</div></td>
+        <td>${x.age_hours}h ${x.hit_hint?`<span class="badge b-amarilla_fuerte">¡${x.hit_hint}!</span>`:''}</td>
+        <td style="display:flex;gap:4px">
+          <button class="good" ${x.tp1_hit?'disabled':''} onclick="actTrade('${x.id}','tp1')">TP1</button>
+          <button class="good" ${(!x.tp1_hit||x.tp2_hit)?'disabled':''} onclick="actTrade('${x.id}','tp2')">TP2</button>
+          <button class="good" onclick="actTrade('${x.id}','tp3')">TP3</button>
+          <button class="danger" onclick="actTrade('${x.id}','stop')">Stop</button>
+          <button class="sec" onclick="actTrade('${x.id}','close')">Cerrar</button>
+        </td>
+      </tr>
+    `).join('') + `</tbody></table></div>`;
+  }
+
+  document.getElementById('closedBody').innerHTML = p.closed.length ? p.closed.map(c => `
+    <tr>
+      <td class="sub">${esc((c.closed_str||'').slice(5,16))}</td>
+      <td><b>${esc(c.base)}</b></td>
+      <td class="${c.direction==='LONG'?'pos':'neg'}">${c.direction}</td>
+      <td><span class="badge b-${esc(c.color)}">${colorLbl(c.color)}</span></td>
+      <td class="${c.net_pnl>=0?'pos':'neg'}">${fmtUsd(c.net_pnl)}</td>
+      <td class="${c.r_multiple>=0?'pos':'neg'}"><b>${c.r_multiple>=0?'+':''}${c.r_multiple.toFixed(2)}R</b></td>
+      <td class="sub">${esc(c.reason)}</td>
+    </tr>
+  `).join('') : `<tr><td colspan="7" class="sub">Aún no hay operaciones cerradas.</td></tr>`;
+
+  document.getElementById('eventsBox').innerHTML = (p.events||[]).map(e => `<div>${esc(e)}</div>`).join('') || 'Sin eventos todavía.';
+}
+
+async function openPractice(instId, direction){
+  try {
+    const note = (document.getElementById('tradeNote')?.value || '').trim();
+    const p = await api('/api/trade/open', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ instId, direction, note })
+    });
+    STATE.portfolio = p;
+    renderHeader(p); renderJournal(p);
+    toast(`Posición de práctica abierta: ${direction} ${instId}`);
+    switchTab('journal');
+  } catch(e){ toast(e.message, true); }
+}
+
+async function actTrade(id, action){
+  try {
+    const p = await api('/api/trade/action', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ id, action })
+    });
+    STATE.portfolio = p;
+    renderHeader(p); renderJournal(p);
+    toast(`Acción ${action.toUpperCase()} registrada.`);
+  } catch(e){ toast(e.message, true); }
+}
+
+async function toggleCal(){
+  const cur = !!(STATE.portfolio?.settings?.calendar_lock);
+  await saveSettings({ calendar_lock: !cur });
+}
+async function toggleWhaleGate(){
+  const v = document.getElementById('chkStrictWhale').checked;
+  await saveSettings({ strict_whale_gate: v });
+}
+async function saveCostCfg(){
+  const fee = parseFloat(document.getElementById('cfgFee').value);
+  const slip = parseFloat(document.getElementById('cfgSlip').value);
+  await saveSettings({ fee_taker_pct: fee, slippage_pct: slip });
+}
+async function saveSettings(patch){
+  try {
+    await api('/api/settings', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(patch) });
+    await loadPortfolio();
+    await loadScan(true);
+    if (STATE.analysis) openAnalyzer(STATE.analysis.instId, true);
+    toast('Configuración actualizada y escáner recalculado.');
+  } catch(e){ toast(e.message, true); }
+}
+
+async function resetAcc(){
+  if (!confirm('¿Reiniciar la cuenta de práctica a $1,000.00 y borrar el historial?')) return;
+  try {
+    const p = await api('/api/portfolio/reset', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ confirm: true }) });
+    STATE.portfolio = p; renderHeader(p); renderJournal(p);
+    toast('Cuenta de práctica reiniciada a $1,000.00.');
+  } catch(e){ toast(e.message, true); }
+}
+
+function exportCsv(){
+  const rows = STATE.portfolio?.closed || [];
+  if (!rows.length) return toast('No hay operaciones cerradas para exportar.', true);
+  const hdr = ['id','closed_str','instId','direction','color','lever','entry','exit_price','risk_initial','cost_rt_usd','net_pnl','r_multiple','reason','whale_status'];
+  const csv = [hdr.join(',')].concat(rows.map(r => hdr.map(k => JSON.stringify(r[k] ?? '')).join(','))).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
+  a.download = 'bitacora_cripto_r.csv';
+  a.click();
+}
+
+async function refreshAll(force=false){
+  try {
+    await Promise.all([loadPortfolio(), loadRanking(force)]);
+    await loadScan(force);
+  } catch(e){ toast('Error de red: ' + e.message, true); }
+}
+
+refreshAll(false);
+setInterval(() => refreshAll(false), 90 * 1000);
+</script>
+</body>
+</html>
