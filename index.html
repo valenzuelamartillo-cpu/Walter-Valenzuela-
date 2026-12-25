@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Escáner Cripto v2 — Práctica en R</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='18'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E">
 <style>
 :root{
   --bg:#080e1a;--panel:#0f172a;--card:#162035;--card2:#1c2942;--line:#243352;
@@ -152,7 +153,7 @@ svg.chart{width:100%;height:auto;display:block}
     <div class="card">
       <h2><span>Ranking vivo sin techo (OKX USDT-SWAP)</span><span class="sub" id="rankCount"></span></h2>
       <div class="toolbar">
-        <input id="rankQ" placeholder="Buscar moneda o grupo (ej. SOL, meme)…" oninput="renderRanking()" style="min-width:220px">
+        <input id="rankQ" placeholder="Buscar moneda o grupo (ej. SOL, meme)…" oninput="renderRanking()" style="min-width:290px">
         <select id="rankTier" onchange="renderRanking()">
           <option value="">Todas las calidades</option>
           <option value="NORMAL">Solo NORMAL (≤0.15%, ≥$1M)</option>
@@ -270,7 +271,10 @@ document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () =>
 
 async function api(url, opts){
   const r = await fetch(url, opts);
-  const d = await r.json();
+  const txt = await r.text();
+  let d;
+  try { d = txt ? JSON.parse(txt) : {}; }
+  catch { d = { error: txt.slice(0, 180) || ('HTTP ' + r.status) }; }
   if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
   return d;
 }
@@ -399,11 +403,22 @@ function renderRanking(){
 
 async function openAnalyzer(instId, force=false){
   switchTab('analyzer');
+  const norm = String(instId || 'BTC-USDT-SWAP').toUpperCase().trim();
+  const fullId = norm.endsWith('-USDT-SWAP') ? norm : norm.split('-')[0] + '-USDT-SWAP';
   const box = document.getElementById('anContent');
-  box.innerHTML = `<div class="card"><p class="sub">Consultando velas 15m/1H/4H/1D, funding, OI y taker-volume de <b>${esc(instId)}</b>…</p></div>`;
-  document.getElementById('anInput').value = instId;
+  document.getElementById('anInput').value = fullId;
+  if (!force && STATE.scan && Array.isArray(STATE.scan.signals)) {
+    const cached = STATE.scan.signals.find(x => x.instId === fullId);
+    if (cached) {
+      STATE.analysis = cached;
+      STATE.dir = cached.best.direction;
+      renderAnalyzer();
+      return;
+    }
+  }
+  box.innerHTML = `<div class="card"><p class="sub">Consultando velas 15m/1H/4H/1D, funding, OI y taker-volume de <b>${esc(fullId)}</b>…</p></div>`;
   try {
-    const a = await api(`/api/analyze?instId=${encodeURIComponent(instId)}&force=${force?1:0}`);
+    const a = await api(`/api/analyze?instId=${encodeURIComponent(fullId)}&force=${force?1:0}`);
     STATE.analysis = a;
     STATE.dir = a.best.direction;
     renderAnalyzer();
